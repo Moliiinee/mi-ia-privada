@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi IA Privada</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #1a1a1a;
+    --bg3: #222;
+    --bg4: #2a2a2a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e8e8;
+    --text2: #999;
+    --text3: #666;
+    --accent: #7c6ff0;
+    --accent2: #9d97f5;
+    --accent-bg: rgba(124,111,240,0.15);
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 14px; user-select: none; overflow: hidden; }
+  #app { display: flex; height: 100vh; }
+
+  /* Sidebar */
+  #sidebar { width: 240px; min-width: 240px; background: var(--bg2); border-right: 0.5px solid var(--border); display: flex; flex-direction: column; padding-top: 44px; }
+  #sidebar-header { padding: 16px 16px 8px; }
+  #sidebar-header h1 { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  #sidebar-header p { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .section-label { padding: 12px 16px 4px; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; }
+  .mode-list { padding: 4px 8px; flex: 1; overflow-y: auto; }
+  .mode-btn { width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); transition: all 0.15s; margin-bottom: 1px; }
+  .mode-btn:hover { background: var(--bg3); color: var(--text); }
+  .mode-btn.active { background: var(--accent-bg); color: var(--accent2); }
+  .mode-icon { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; background: var(--bg3); }
+  .mode-btn.active .mode-icon { background: var(--accent-bg); }
+  .sidebar-bottom { padding: 12px 8px; border-top: 0.5px solid var(--border); }
+  .sidebar-btn { width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text3); }
+  .sidebar-btn:hover { background: var(--bg3); color: var(--text2); }
+
+  /* Main */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { height: 52px; padding: 0 20px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); -webkit-app-region: drag; }
+  #topbar * { -webkit-app-region: no-drag; }
+  #topbar-left { display: flex; align-items: center; gap: 10px; }
+  #mode-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  #mode-name { font-size: 13px; font-weight: 500; }
+  #topbar-right { display: flex; gap: 8px; }
+  .top-btn { padding: 5px 12px; border-radius: 6px; border: 0.5px solid var(--border2); background: none; color: var(--text2); font-size: 12px; cursor: pointer; }
+  .top-btn:hover { background: var(--bg3); color: var(--text); }
+
+  /* Messages */
+  #messages { flex: 1; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-track { background: transparent; }
+  #messages::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+  .msg-row { display: flex; gap: 12px; align-items: flex-start; max-width: 820px; }
+  .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .avatar.ai { background: var(--accent-bg); color: var(--accent2); }
+  .avatar.user { background: var(--bg3); color: var(--text2); font-size: 11px; }
+  .msg-content { flex: 1; }
+  .msg-bubble { padding: 11px 15px; border-radius: 12px; line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .msg-row.user .msg-bubble { background: var(--accent); color: white; border-bottom-right-radius: 4px; }
+  .msg-row.assistant .msg-bubble { background: var(--bg2); border: 0.5px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg-meta { font-size: 10px; color: var(--text3); margin-top: 5px; padding: 0 4px; }
+  .msg-row.user .msg-meta { text-align: right; }
+  .typing-dots { display: flex; gap: 4px; padding: 14px 15px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)} }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text3); padding-bottom: 60px; }
+  .empty-icon { font-size: 36px; margin-bottom: 4px; }
+  .empty-title { font-size: 15px; color: var(--text2); font-weight: 500; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; max-width: 480px; }
+  .sug-chip { padding: 7px 13px; border-radius: 20px; border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text2); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .sug-chip:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+
+  /* Input */
+  #inputbar { padding: 14px 20px; border-top: 0.5px solid var(--border); background: var(--bg); }
+  #input-wrap { display: flex; align-items: flex-end; gap: 10px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 12px; padding: 10px 14px; transition: border-color 0.15s; }
+  #input-wrap:focus-within { border-color: var(--accent); }
+  #user-input { flex: 1; background: none; border: none; outline: none; font-size: 14px; color: var(--text); resize: none; min-height: 22px; max-height: 140px; line-height: 1.55; font-family: inherit; }
+  #user-input::placeholder { color: var(--text3); }
+  #send-btn { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.15s, transform 0.1s; }
+  #send-btn:hover { opacity: 0.85; }
+  #send-btn:active { transform: scale(0.95); }
+  #send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  #send-btn svg { width: 15px; height: 15px; fill: white; }
+
+  /* Settings panel */
+  #settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; }
+  #settings-overlay.open { display: flex; }
+  #settings-panel { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 14px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; }
+  #settings-panel::-webkit-scrollbar { width: 4px; }
+  #settings-panel::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+  #settings-header { padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+  #settings-header h2 { font-size: 15px; font-weight: 600; }
+  #close-settings { background: none; border: none; color: var(--text3); font-size: 20px; cursor: pointer; line-height: 1; padding: 4px; }
+  #close-settings:hover { color: var(--text); }
+  .settings-body { padding: 16px 24px 24px; }
+  .settings-section { margin-bottom: 22px; }
+  .settings-section h3 { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 12px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text); font-size: 13px; font-family: inherit; outline: none; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+  .field select option { background: var(--bg3); }
+  .api-key-wrap { position: relative; }
+  .api-key-wrap input { padding-right: 80px; font-family: monospace; letter-spacing: 0.5px; }
+  .toggle-key { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--accent2); background: none; border: none; cursor: pointer; padding: 4px 8px; }
+  .niche-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .niche-chip { padding: 5px 11px; border-radius: 20px; border: 0.5px solid var(--border2); background: none; color: var(--text2); font-size: 12px; cursor: pointer; font-family: inherit; transition: all 0.12s; }
+  .niche-chip:hover { background: var(--bg3); color: var(--text); }
+  .niche-chip.active { background: var(--accent-bg); color: var(--accent2); border-color: var(--accent); }
+  .settings-footer { padding: 0 24px 20px; display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-cancel { padding: 9px 18px; border-radius: 8px; border: 0.5px solid var(--border2); background: none; color: var(--text2); font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-cancel:hover { background: var(--bg3); }
+  .btn-save { padding: 9px 18px; border-radius: 8px; border: none; background: var(--accent); color: white; font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; }
+  .btn-save:hover { opacity: 0.85; }
+  .notice { background: rgba(124,111,240,0.1); border: 0.5px solid rgba(124,111,240,0.3); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--accent2); line-height: 1.5; margin-bottom: 14px; }
+  .notice a { color: var(--accent2); text-decoration: underline; cursor: pointer; }
+  .no-key-warning { background: rgba(220,80,60,0.1); border: 0.5px solid rgba(220,80,60,0.25); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #f08070; text-align: center; margin-bottom: 8px; }
+  .msg-bubble code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 12px; }
+  .msg-bubble pre { background: rgba(0,0,0,0.3); border: 0.5px solid var(--border); border-radius: 8px; padding: 12px; margin: 8px 0; overflow-x: auto; font-family: 'SF Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre; }
+  .copy-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; border: 0.5px solid var(--border2); background: none; color: var(--text3); font-size: 11px; cursor: pointer; margin-top: 6px; font-family: inherit; }
+  .copy-btn:hover { background: var(--bg3); color: var(--text2); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <h1 id="app-title">Mi IA Privada</h1>
+      <p>Acceso exclusivo</p>
+    </div>
+    <div class="section-label">Modos</div>
+    <div class="mode-list">
+      <button class="mode-btn active" data-mode="general" onclick="switchMode('general')">
+        <div class="mode-icon">✦</div><span>Asistente general</span>
+      </button>
+      <button class="mode-btn" data-mode="web" onclick="switchMode('web')">
+        <div class="mode-icon">⌗</div><span>Crear páginas web</span>
+      </button>
+      <button class="mode-btn" data-mode="market" onclick="switchMode('market')">
+        <div class="mode-icon">◈</div><span>Modelos de negocio</span>
+      </button>
+      <button class="mode-btn" data-mode="products" onclick="switchMode('products')">
+        <div class="mode-icon">◉</div><span>Nuevos productos</span>
+      </button>
+      <button class="mode-btn" data-mode="research" onclick="switchMode('research')">
+        <div class="mode-icon">◆</div><span>Investigación</span>
+      </button>
+      <button class="mode-btn" data-mode="content" onclick="switchMode('content')">
+        <div class="mode-icon">❖</div><span>Creación de contenido</span>
+      </button>
+      <button class="mode-btn" data-mode="strategy" onclick="switchMode('strategy')">
+        <div class="mode-icon">▲</div><span>Estrategia empresarial</span>
+      </button>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="sidebar-btn" id="update-btn" onclick="checkUpdatesManual()">↺ Buscar actualizaciones</button>
+      <button class="sidebar-btn" onclick="openSettings()">⚙ Personalizar IA</button>
+      <div id="version-label" style="padding:2px 10px 6px;font-size:10px;color:var(--text3);">cargando...</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="topbar">
+      <div id="topbar-left">
+        <div id="mode-dot"></div>
+        <span id="mode-name">Asistente general</span>
+      </div>
+      <div id="topbar-right">
+        <button class="top-btn" onclick="clearChat()">Limpiar chat</button>
+        <button class="top-btn" onclick="openSettings()">⚙</button>
+      </div>
+    </div>
+    <div id="messages"></div>
+    <div id="inputbar">
+      <div id="input-wrap">
+        <textarea id="user-input" placeholder="Escríbeme lo que necesitas... (Enter para enviar)" rows="1"></textarea>
+        <button id="send-btn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Update notification banner -->
+<div id="update-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:200;background:linear-gradient(90deg,#534AB7,#7c6ff0);padding:10px 20px;display:none;align-items:center;justify-content:space-between;gap:12px;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span style="font-size:16px;">🎉</span>
+    <div>
+      <div style="font-size:13px;font-weight:500;color:white;" id="banner-title">Nueva versión disponible</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.75);" id="banner-notes"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-shrink:0;">
+    <button onclick="startUpdate()" style="padding:7px 16px;border-radius:7px;background:white;border:none;color:#534AB7;font-size:12px;font-weight:600;cursor:pointer;">Actualizar ahora</button>
+    <button onclick="dismissBanner()" style="padding:7px 12px;border-radius:7px;background:rgba(255,255,255,0.15);border:none;color:white;font-size:12px;cursor:pointer;">Después</button>
+  </div>
+</div>
+
+<!-- Update progress overlay -->
+<div id="update-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:300;align-items:center;justify-content:center;">
+  <div style="background:#1a1a1a;border:0.5px solid rgba(255,255,255,0.12);border-radius:14px;padding:32px 36px;width:360px;text-align:center;">
+    <div style="font-size:32px;margin-bottom:12px;">⬇️</div>
+    <div style="font-size:15px;font-weight:500;color:#e8e8e8;margin-bottom:8px;">Instalando actualización</div>
+    <div id="update-step" style="font-size:13px;color:#999;margin-bottom:20px;">Preparando...</div>
+    <div style="background:#222;border-radius:6px;height:4px;overflow:hidden;">
+      <div id="update-progress-bar" style="height:100%;background:#7c6ff0;width:0%;transition:width 0.4s;border-radius:6px;"></div>
+    </div>
+    <div style="font-size:11px;color:#666;margin-top:12px;">La app se reiniciará automáticamente</div>
+  </div>
+</div>
+
+<div id="settings-overlay">
+  <div id="settings-panel">
+    <div id="settings-header">
+      <h2>Personalizar tu IA</h2>
+      <button id="close-settings" onclick="closeSettings()">×</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-section">
+        <h3>API Key de Anthropic</h3>
+        <div class="notice">
+          Necesitas una API key de Anthropic. Consíguela gratis en <a onclick="openExternal('https://console.anthropic.com')">console.anthropic.com</a>. Incluye créditos iniciales gratuitos.
+        </div>
+        <div class="field">
+          <label>Tu API Key</label>
+          <div class="api-key-wrap">
+            <input type="password" id="cfg-apikey" placeholder="sk-ant-api03-..." />
+            <button class="toggle-key" onclick="toggleKey()">Mostrar</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Identidad</h3>
+        <div class="field">
+          <label>Nombre de tu IA</label>
+          <input type="text" id="cfg-name" value="Mi IA Privada" />
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Comportamiento</h3>
+        <div class="field">
+          <label>Tono de respuesta</label>
+          <select id="cfg-tone">
+            <option value="directo">Directo y conciso</option>
+            <option value="detallado">Detallado y completo</option>
+            <option value="formal">Formal y profesional</option>
+            <option value="casual">Casual y cercano</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Formato preferido</label>
+          <select id="cfg-format">
+            <option value="prose">Texto corrido</option>
+            <option value="bullets">Con viñetas y listas</option>
+            <option value="structured">Estructurado con secciones</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Instrucciones permanentes</label>
+          <textarea id="cfg-instructions" placeholder="ej: Siempre dame 3 alternativas. Sé muy directo. Incluye ejemplos reales..."></textarea>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Tu nicho principal</h3>
+        <div class="field">
+          <label>Escríbelo o selecciona uno</label>
+          <input type="text" id="cfg-niche" placeholder="ej: tecnología, moda, salud..." />
+          <div class="niche-chips" id="niche-chips">
+            <button class="niche-chip" onclick="setNiche('Tecnología')">Tecnología</button>
+            <button class="niche-chip" onclick="setNiche('E-commerce')">E-commerce</button>
+            <button class="niche-chip" onclick="setNiche('Salud')">Salud</button>
+            <button class="niche-chip" onclick="setNiche('Fintech')">Fintech</button>
+            <button class="niche-chip" onclick="setNiche('Moda')">Moda</button>
+            <button class="niche-chip" onclick="setNiche('Educación')">Educación</button>
+            <button class="niche-chip" onclick="setNiche('Alimentación')">Alimentación</button>
+            <button class="niche-chip" onclick="setNiche('Turismo')">Turismo</button>
+            <button class="niche-chip" onclick="setNiche('Marketing')">Marketing</button>
+            <button class="niche-chip" onclick="setNiche('Inmobiliaria')">Inmobiliaria</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button class="btn-cancel" onclick="closeSettings()">Cancelar</button>
+      <button class="btn-save" onclick="saveSettings()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const modes = {
+  general: {
+    name: 'Asistente general',
+    sys: 'Eres un asistente IA privado y exclusivo. Responde siempre en español de forma clara, directa y útil. Nunca muestres código a menos que te lo pidan explícitamente.',
+    suggestions: ['¿Qué puedes hacer por mí?', 'Ayúdame a redactar un email', 'Dame ideas para un proyecto', 'Analiza esta situación de negocio']
+  },
+  web: {
+    name: 'Crear páginas web',
+    sys: 'Eres un experto en desarrollo web. Cuando el usuario pida una página web, responde ÚNICAMENTE con el código HTML completo listo para usar, sin ningún texto antes ni después, sin bloques markdown, sin explicaciones. Solo HTML puro empezando por <!DOCTYPE html>. La página debe ser visualmente atractiva, con CSS moderno incluido y completamente funcional.',
+    suggestions: ['Crea una landing page para mi tienda de vapers', 'Haz una web para mi restaurante', 'Diseña una web de portfolio profesional', 'Crea una página de contacto moderna']
+  },
+  market: {
+    name: 'Modelos de negocio',
+    sys: 'Eres un experto en modelos de negocio innovadores a nivel global. Responde en español. Analiza tendencias y describe modelos emergentes con detalle: propuesta de valor, fuentes de ingreso, mercado objetivo, ejemplos reales. Sé directo y accionable.',
+    suggestions: ['Modelos de negocio más innovadores ahora', 'Cómo monetizar una app móvil', 'Modelos de suscripción exitosos', 'Negocio online con poco capital']
+  },
+  products: {
+    name: 'Nuevos productos',
+    sys: 'Eres un analista de mercado especializado en nuevos productos y lanzamientos. Responde en español. Lista productos recientes, startups y tendencias con datos concretos: nombres, precios y dónde conseguirlos.',
+    suggestions: ['Nuevos productos en vaping y cigarros electrónicos', 'Gadgets más vendidos este año', 'Productos virales en TikTok Shop', 'Novedades en suplementos deportivos']
+  },
+  research: {
+    name: 'Investigación',
+    sys: 'Eres un investigador experto. Responde en español. Analiza temas con profundidad, menciona datos relevantes y entrega conclusiones claras y accionables. Sin tecnicismos innecesarios.',
+    suggestions: ['Investiga el mercado del vaping en España', 'Análisis de competidores en ecommerce', 'Tendencias de consumo juvenil 2025', 'El futuro del comercio electrónico']
+  },
+  content: {
+    name: 'Creación de contenido',
+    sys: 'Eres un experto en copywriting y creación de contenido. Responde en español. Crea textos persuasivos, posts, artículos y guiones listos para publicar directamente. Entrega el contenido final, no borradores.',
+    suggestions: ['Post para Instagram de mi tienda', 'Email de lanzamiento de producto', 'Descripción de producto para web', 'Guion para vídeo de 60 segundos']
+  },
+  strategy: {
+    name: 'Estrategia empresarial',
+    sys: 'Eres un consultor estratégico senior. Responde en español. Diseña estrategias concretas y accionables con pasos específicos que el usuario pueda implementar esta semana. Nada de teoría sin aplicación práctica.',
+    suggestions: ['¿Cómo aumento mis ventas este mes?', 'Estrategia para vender más online', 'Cómo fidelizar a mis clientes', 'Plan para lanzar un producto nuevo']
+  }
+};
+
+let currentMode = 'general';
+let config = { name: 'Mi IA Privada', tone: 'directo', format: 'prose', instructions: '', niche: '' };
+let apiKey = '';
+let history = [];
+let isLoading = false;
+
+async function init() {
+  config = { ...config, ...(await window.electronAPI.getConfig()) };
+  apiKey = await window.electronAPI.getApiKey();
+  history = await window.electronAPI.getHistory(currentMode);
+  applyConfig();
+  renderMessages();
+  if (!apiKey) setTimeout(openSettings, 800);
+  window.electronAPI.onOpenSettings(() => openSettings());
+}
+
+function applyConfig() {
+  document.getElementById('app-title').textContent = config.name;
+  document.getElementById('cfg-name').value = config.name;
+  document.getElementById('cfg-tone').value = config.tone;
+  document.getElementById('cfg-format').value = config.format;
+  document.getElementById('cfg-instructions').value = config.instructions || '';
+  document.getElementById('cfg-niche').value = config.niche || '';
+  document.getElementById('cfg-apikey').value = apiKey;
+  updateNicheChips();
+}
+
+function renderMessages() {
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+  if (history.length === 0) {
+    const mode = modes[currentMode];
+    msgs.innerHTML = '<div class="empty-state"><div class="empty-icon">✦</div><div class="empty-title">' + mode.name + '</div><div class="suggestions">' + mode.suggestions.map(s => '<button class="sug-chip" onclick="useSuggestion(\'' + s.replace(/'/g,"\\'") + '\')">' + s + '</button>').join('') + '</div></div>';
+    return;
+  }
+  history.forEach(m => addBubble(m.role, m.content, false));
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function isHtmlContent(text) {
+  const t = text.trim();
+  return t.startsWith('<!DOCTYPE') || t.startsWith('<html') || (t.startsWith('<') && t.includes('</html>'));
+}
+
+function addBubble(role, text, scroll) {
+  if (scroll === undefined) scroll = true;
+  const msgs = document.getElementById('messages');
+  const emptyState = msgs.querySelector('.empty-state');
+  if (emptyState) emptyState.remove();
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + role;
+  const avatar = role === 'assistant' ? '<div class="avatar ai">IA</div>' : '<div class="avatar user">Tú</div>';
+  const time = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+
+  let inner = '';
+  if (role === 'assistant' && isHtmlContent(text)) {
+    const filename = 'mi-pagina-web-' + Date.now() + '.html';
+    row._htmlContent = text;
+    row._filename = filename;
+    inner = avatar + '<div class="msg-content"><div class="msg-bubble" style="padding:14px 16px;"><div style="display:flex;align-items:center;gap:12px;padding:4px 0;"><div style="width:40px;height:40px;border-radius:10px;background:rgba(124,111,240,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🌐</div><div><div style="font-size:14px;font-weight:500;color:var(--text);">Tu página web está lista</div><div style="font-size:12px;color:var(--text3);margin-top:2px;">Se abrirá en tu navegador</div></div></div><button class="web-open-btn" style="margin-top:12px;width:100%;padding:9px 14px;border-radius:8px;background:var(--accent);border:none;color:white;font-size:13px;cursor:pointer;font-weight:500;" onclick="openWebFromRow(this)">🚀 Abrir en el navegador</button></div><div class="msg-meta">' + time + '</div></div>';
+  } else {
+    const extra = role === 'assistant' ? '<button class="copy-btn" onclick="copyText(this)">⎘ Copiar</button>' : '';
+    inner = avatar + '<div class="msg-content"><div class="msg-bubble">' + formatText(text) + '</div>' + extra + '<div class="msg-meta">' + time + '</div></div>';
+  }
+
+  row.innerHTML = inner;
+  if (role === 'assistant' && isHtmlContent(text)) {
+    row._htmlContent = text;
+    row._filename = 'mi-pagina-web-' + Date.now() + '.html';
+  }
+  msgs.appendChild(row);
+  if (scroll) msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function openWebFromRow(btn) {
+  const row = btn.closest('.msg-row');
+  const html = row._htmlContent;
+  const filename = row._filename || 'mi-pagina-web.html';
+  btn.textContent = '⏳ Abriendo...';
+  btn.disabled = true;
+  try {
+    await window.electronAPI.saveAndOpenWeb(html, filename);
+    btn.textContent = '✓ Abierta en el navegador';
+    btn.style.background = '#1a7a4a';
+  } catch(e) {
+    btn.textContent = '❌ Error — inténtalo de nuevo';
+    btn.disabled = false;
+  }
+}
+
+function formatText(text) {
+  return text
+    .replace(/```[\w]*\n?([\s\S]*?)```/g, '')
+    .replace(/`([^`]+)`/g, '<strong>$1</strong>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className = 'msg-row assistant'; d.id = 'typing-indicator';
+  d.innerHTML = '<div class="avatar ai">IA</div><div class="msg-content"><div class="msg-bubble typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typing-indicator'); if(t) t.remove(); }
+
+function buildSystem() {
+  let sys = modes[currentMode].sys;
+  if (config.niche) sys += ' El nicho principal del usuario es: ' + config.niche + '.';
+  if (config.tone === 'directo') sys += ' Sé muy directo y conciso.';
+  if (config.tone === 'detallado') sys += ' Da respuestas completas y detalladas.';
+  if (config.tone === 'formal') sys += ' Usa un tono formal y profesional.';
+  if (config.tone === 'casual') sys += ' Usa un tono cercano y casual.';
+  if (config.format === 'bullets') sys += ' Usa listas y viñetas cuando sea apropiado.';
+  if (config.format === 'structured') sys += ' Organiza respuestas con secciones claras.';
+  if (config.instructions) sys += ' Instrucciones adicionales: ' + config.instructions;
+  return sys;
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!apiKey) { openSettings(); return; }
+  input.value = ''; input.style.height = 'auto';
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+  showTyping();
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+  try {
+    const data = await window.electronAPI.callAnthropic({
+      apiKey,
+      system: buildSystem(),
+      messages: history.map(m => ({ role: m.role, content: m.content }))
+    });
+    removeTyping();
+    if (data.error) {
+      const errMsg = data.error.message || '';
+      if (errMsg.toLowerCase().includes('credit') || errMsg.toLowerCase().includes('balance')) {
+        addBubble('assistant', '⚠️ Tu cuenta de Anthropic no tiene saldo. Ve a console.anthropic.com → Billing y añade créditos (mínimo $5). Después funcionará sin límites.');
+      } else if (errMsg.toLowerCase().includes('api_key') || errMsg.toLowerCase().includes('auth')) {
+        addBubble('assistant', '⚠️ La API Key no es válida. Abre Configuración (⚙) y pega una API Key correcta de console.anthropic.com → API Keys.');
+      } else {
+        addBubble('assistant', '⚠️ ' + errMsg);
+      }
+    } else {
+      const reply = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text : 'No pude generar una respuesta.';
+      addBubble('assistant', reply);
+      history.push({ role: 'assistant', content: reply });
+      await window.electronAPI.saveHistory(currentMode, history);
+    }
+  } catch(e) {
+    removeTyping();
+    addBubble('assistant', '⚠️ Error de conexión. Verifica que tienes internet e inténtalo de nuevo.');
+  }
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+async function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('mode-name').textContent = modes[mode].name;
+  history = await window.electronAPI.getHistory(mode);
+  renderMessages();
+}
+
+async function clearChat() {
+  history = [];
+  await window.electronAPI.clearHistory(currentMode);
+  renderMessages();
+}
+
+function useSuggestion(text) {
+  document.getElementById('user-input').value = text;
+  sendMessage();
+}
+
+function copyText(btn) {
+  const bubble = btn.previousElementSibling;
+  navigator.clipboard.writeText(bubble.innerText);
+  btn.textContent = '✓ Copiado';
+  setTimeout(function(){ btn.textContent = '⎘ Copiar'; }, 2000);
+}
+
+function openSettings() { document.getElementById('settings-overlay').classList.add('open'); }
+function closeSettings() { document.getElementById('settings-overlay').classList.remove('open'); }
+
+async function saveSettings() {
+  apiKey = document.getElementById('cfg-apikey').value.trim();
+  config.name = document.getElementById('cfg-name').value;
+  config.tone = document.getElementById('cfg-tone').value;
+  config.format = document.getElementById('cfg-format').value;
+  config.instructions = document.getElementById('cfg-instructions').value;
+  config.niche = document.getElementById('cfg-niche').value;
+  await window.electronAPI.saveConfig(config);
+  await window.electronAPI.saveApiKey(apiKey);
+  document.getElementById('app-title').textContent = config.name;
+  closeSettings();
+}
+
+function setNiche(n) { document.getElementById('cfg-niche').value = n; updateNicheChips(); }
+function updateNicheChips() {
+  const current = document.getElementById('cfg-niche').value;
+  document.querySelectorAll('.niche-chip').forEach(function(c){ c.classList.toggle('active', c.textContent.trim() === current); });
+}
+function toggleKey() {
+  const inp = document.getElementById('cfg-apikey');
+  const btn = document.querySelector('.toggle-key');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Ocultar'; }
+  else { inp.type = 'password'; btn.textContent = 'Mostrar'; }
+}
+
+const input = document.getElementById('user-input');
+input.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+input.addEventListener('input', function(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; });
+document.getElementById('settings-overlay').addEventListener('click', function(e){ if (e.target === document.getElementById('settings-overlay')) closeSettings(); });
+
+// ─── Update System ────────────────────────────────────────────────────────────
+let updateProgressSteps = ['Descargando index.html...','Descargando main.js...','Descargando preload.js...','Instalando...'];
+let updateStepIndex = 0;
+
+async function loadVersion() {
+  try {
+    const v = await window.electronAPI.getVersion();
+    document.getElementById('version-label').textContent = 'v' + v;
+  } catch(e) {}
+}
+
+function checkUpdatesManual() {
+  const btn = document.getElementById('update-btn');
+  btn.textContent = '↺ Buscando...';
+  btn.disabled = true;
+  window.electronAPI.checkUpdates();
+  setTimeout(function(){ btn.textContent = '↺ Buscar actualizaciones'; btn.disabled = false; }, 4000);
+}
+
+function dismissBanner() {
+  document.getElementById('update-banner').style.display = 'none';
+}
+
+function startUpdate() {
+  dismissBanner();
+  updateStepIndex = 0;
+  document.getElementById('update-overlay').style.display = 'flex';
+  document.getElementById('update-step').textContent = 'Preparando descarga...';
+  document.getElementById('update-progress-bar').style.width = '5%';
+  window.electronAPI.doUpdate();
+}
+
+window.electronAPI.onUpdateAvailable(function(data) {
+  document.getElementById('banner-title').textContent = 'Nueva versión v' + data.newVersion + ' disponible';
+  document.getElementById('banner-notes').textContent = data.notes || 'Mejoras y correcciones incluidas';
+  const banner = document.getElementById('update-banner');
+  banner.style.display = 'flex';
+  // Push messages area down
+  document.getElementById('messages').style.paddingTop = '60px';
+});
+
+window.electronAPI.onUpdateNotAvailable(function(data) {
+  const btn = document.getElementById('update-btn');
+  btn.textContent = '✓ App al día';
+  setTimeout(function(){ btn.textContent = '↺ Buscar actualizaciones'; }, 3000);
+});
+
+window.electronAPI.onUpdateProgress(function(data) {
+  const steps = updateProgressSteps;
+  const idx = steps.indexOf(data.step);
+  const pct = idx >= 0 ? Math.round(((idx+1)/steps.length)*85) : 90;
+  document.getElementById('update-step').textContent = data.step;
+  document.getElementById('update-progress-bar').style.width = pct + '%';
+});
+
+window.electronAPI.onUpdateDone(function() {
+  document.getElementById('update-step').textContent = '¡Listo! Reiniciando...';
+  document.getElementById('update-progress-bar').style.width = '100%';
+});
+
+window.electronAPI.onUpdateError(function(data) {
+  document.getElementById('update-overlay').style.display = 'none';
+  addBubble('assistant', '⚠️ Error al actualizar: ' + (data.message || 'Inténtalo de nuevo.'));
+});
+
+init();
+loadVersion();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "mi-ia-privada",
+  "version": "1.0.0",
+  "description": "Tu asistente IA privado y exclusivo",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.tuia.privada",
+    "productName": "Mi IA Privada",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "src/icon.icns",
+      "target": ["dmg", "zip"]
+    },
+    "dmg": {
+      "title": "Mi IA Privada"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}
